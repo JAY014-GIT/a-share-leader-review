@@ -1,0 +1,71 @@
+name: Daily A-share Leader Review
+
+on:
+  schedule:
+    - cron: "35 15 * * 1-5"
+      timezone: "Asia/Shanghai"
+    - cron: "20 16 * * 1-5"
+      timezone: "Asia/Shanghai"
+  workflow_dispatch:
+    inputs:
+      trade_date:
+        description: "可选：YYYY-MM-DD；留空则使用北京时间当天"
+        required: false
+        type: string
+      no_ai:
+        description: "仅运行规则引擎"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-a-share-review
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate review
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+          AI_OPTIONAL: "true"
+        shell: bash
+        run: |
+          ARGS=()
+          if [ -n "${{ inputs.trade_date }}" ]; then
+            ARGS+=(--date "${{ inputs.trade_date }}")
+          fi
+          if [ "${{ inputs.no_ai }}" = "true" ]; then
+            ARGS+=(--no-ai)
+          fi
+          python scripts/update_market.py "${ARGS[@]}"
+
+      - name: Commit generated data
+        shell: bash
+        run: |
+          git config user.name "a-share-review-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            exit 0
+          fi
+          git commit -m "data: update A-share review $(date -u +%F)"
+          git push
