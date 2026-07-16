@@ -1,0 +1,16 @@
+{
+  "updated_at": "2026-07-16T17:32:59+08:00",
+  "latest": "2026-07-16",
+  "reports": [
+    {
+      "date": "2026-07-16",
+      "path": "reports/2026-07-16.json",
+      "generated_at": "2026-07-16T17:32:59+08:00",
+      "mode": "规则引擎",
+      "sentiment_score": 44.6,
+      "stage": "震荡轮动/弱分歧",
+      "limit_up": 9,
+      "limit_down": 2
+    }
+  ]
+}
